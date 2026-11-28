@@ -15,6 +15,10 @@ jobs:
           node-version: '22'
       - name: Check JavaScript syntax
         run: node --check app.js
+      - name: Check core module syntax
+        run: node --check core.mjs
+      - name: Unit tests
+        run: node --test tests/core.test.mjs
       - name: Verify DOM to JavaScript selector contract
         run: node tests/dom-contract.mjs
       - name: Verify application entry points
@@ -27,7 +31,7 @@ jobs:
       - name: Install browser test runtime
         run: |
           npm init -y
-          npm install --no-save playwright@1.56.1
+          npm install --no-save playwright@1.56.1 pdf-lib@1.17.1
           npx playwright install --with-deps chromium
       - name: Run real-browser regression
         run: |
