@@ -18,3 +18,8 @@ aside h2 small{font-weight:400;color:#9cacc8;font-size:12px}
 .hint{color:#9cacc8;font-size:12px;margin:0 0 8px}
 #dropHint{position:fixed;inset:12px;display:grid;place-items:center;border:3px dashed #74bce4;border-radius:16px;background:#101722d0;color:#eaf0f6;font-size:24px;z-index:50;pointer-events:none}
 [hidden]{display:none!important}
+/* Zoom, fichiers sources, édition des textes */
+.previewHead{gap:12px;flex-wrap:wrap}.zoom{display:inline-flex;align-items:center;gap:6px;font-size:12px;margin:0}.zoom select{width:auto;padding:5px 8px;margin:0}
+#previewCanvas.zoomed{max-width:none;max-height:none}.previewBody{max-height:1000px}
+.annotationRow span{flex:1;min-width:0;overflow-wrap:anywhere}.annotationRow.editing{outline:1px solid #7fc8d6;outline-offset:2px}
+.hint.wide{grid-column:1/-1;margin:0}#interleaveWrap{margin-top:10px}

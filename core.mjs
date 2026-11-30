@@ -42,7 +42,8 @@ export function parseRanges(text, total) {
   return [...out].sort((x, y) => x - y);
 }
 
-export function pageLabel(format, n, total) { return String(format || '{n}').replaceAll('{n}', n).replaceAll('{total}', total); }
+// Jetons : {n}, {total}, et en option {date} et {titre}.
+export function pageLabel(format, n, total, extra = {}) { return String(format || '{n}').replaceAll('{n}', n).replaceAll('{total}', total).replaceAll('{date}', extra.date ?? '').replaceAll('{titre}', extra.title ?? '').trim(); }
 
 // Position (points PDF, origine en bas à gauche) d'un numéro de page.
 export function labelPosition(where, width, height, textWidth, size, margin = 28) {
@@ -83,4 +84,37 @@ export function exportName(title, suffix = '') {
 const WINANSI_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
 export function unsupportedChars(text) {
   return [...new Set([...String(text)].filter(c => { const k = c.codePointAt(0); return !(k === 10 || (k >= 32 && k <= 126) || (k >= 160 && k <= 255) || WINANSI_EXTRA.includes(c)); }))];
+}
+
+// ---- Sélection par motif, ordre, découpe et fichiers sources
+// Pages impaires (1, 3, 5…) ou paires, en indices base 0.
+export function parity(total, odd = true) { return Array.from({ length: Math.max(0, total) }, (_, i) => i).filter(i => (i % 2 === 0) === odd); }
+export function invert(selection, total) { const set = new Set(selection); return Array.from({ length: Math.max(0, total) }, (_, i) => i).filter(i => !set.has(i)); }
+// Inverse l'ordre des pages sélectionnées entre elles (ou de tout le document si moins de deux pages sont sélectionnées).
+export function reverseOrder(list, indices = []) {
+  const s = [...new Set(indices)].filter(i => i >= 0 && i < list.length).sort((a, b) => a - b), target = s.length >= 2 ? s : list.map((_, i) => i);
+  const out = [...list]; target.forEach((pos, k) => { out[pos] = list[target[target.length - 1 - k]]; });
+  return { list: out, selection: s.length >= 2 ? s : [] };
+}
+// Découpe une liste d'indices en paquets de `size` pages.
+export function chunks(indices, size) {
+  if (!Number.isInteger(size) || size < 1) throw Error('Taille de découpe incorrecte.');
+  const out = []; for (let i = 0; i < indices.length; i += size) out.push(indices.slice(i, i + size)); return out;
+}
+// Intercale les pages de deux fichiers (rectos puis versos numérisés séparément) : A1, B1, A2, B2…
+// `reverseSecond` remet d'abord le second paquet à l'endroit (versos numérisés de la dernière à la première page).
+export function interleave(list, a, b, reverseSecond = false) {
+  const A = [...a].sort((x, y) => x - y), B = [...b].sort((x, y) => x - y); if (reverseSecond) B.reverse();
+  const used = new Set([...A, ...B]); if (!A.length || !B.length || used.size !== A.length + B.length) return { list: [...list], selection: [] };
+  const merged = []; for (let i = 0; i < Math.max(A.length, B.length); i++) { if (i < A.length) merged.push(list[A[i]]); if (i < B.length) merged.push(list[B[i]]); }
+  const at = Math.min(...used), before = list.filter((_, i) => i < at && !used.has(i)), after = list.filter((_, i) => i > at && !used.has(i));
+  return { list: [...before, ...merged, ...after], selection: merged.map((_, k) => before.length + k) };
+}
+// Nombre de pages du projet venant de chaque fichier source (les pages blanches ont la source -1).
+export function sourceStats(pages, count) { const out = Array.from({ length: count }, () => 0); for (const p of pages) if (p.source >= 0 && p.source < count) out[p.source]++; return out; }
+// Échelle de l'aperçu : « fit » ajuste la page à la zone, sinon un pourcentage (50 à 300), sans dépasser 4000 px de côté.
+export function previewScale(mode, width, height) {
+  const fit = Math.min(1.6, 770 / width, 950 / height), pct = Number(mode);
+  const wanted = mode === 'fit' || !Number.isFinite(pct) ? fit : Math.max(50, Math.min(300, pct)) / 100;
+  return Math.min(wanted, 4000 / Math.max(width, height));
 }

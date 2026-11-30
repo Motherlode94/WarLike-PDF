@@ -53,12 +53,42 @@ try {
   // Numérotation, filigrane, titre
   await page.locator('#numbers').check(); await page.locator('#wmOn').check(); await page.locator('#docTitle').fill('Rapport QA');
   const full = await download(() => page.locator('#export').click());
+  await page.waitForTimeout(400); assert.match(await page.locator('#status').innerText(), /PDF exporté : 6 page/, 'export result must stay visible');
   assert.equal(full.name, 'Rapport-QA.pdf'); assert.equal(full.bytes.subarray(0, 5).toString('ascii'), '%PDF-');
   const out = await PDFDocument.load(full.bytes); assert.equal(out.getPageCount(), 6); assert.equal(out.getTitle(), 'Rapport QA');
   // Export partiel par plage
   await page.locator('#range').selectOption('custom'); await page.locator('#customRange').fill('2-3');
   const part = await download(() => page.locator('#export').click());
   assert.equal((await PDFDocument.load(part.bytes)).getPageCount(), 2); assert.equal(part.name, 'Rapport-QA-extrait.pdf');
+  // ---- Fichiers, intercalage, sélection par motif, ordre, textes, zoom, jetons et découpe
+  page.on('dialog', d => d.accept());
+  await page.locator('#clear').click(); assert.equal(await count(), '0');
+  const mk = async (name, n, w) => { const d = await PDFDocument.create(); for (let i = 0; i < n; i++) d.addPage([w + i, 500]); return { name, mimeType: 'application/pdf', buffer: Buffer.from(await d.save()) }; };
+  await page.locator('#files').setInputFiles([await mk('rectos.pdf', 3, 300), await mk('versos.pdf', 3, 400)]);
+  await page.waitForFunction(() => document.querySelector('#count')?.textContent === '6');
+  assert.match(await page.locator('#sources').innerText(), /rectos\.pdf · 3 pages sur 3/); assert.equal(await page.locator('#interleaveWrap').isHidden(), false);
+  await page.locator('#interleaveReverse').check(); await page.locator('#interleave').click();
+  const order = async () => (await page.locator('#pageList .pageBtn').evaluateAll(b => b.map(x => x.title.replace(/\.pdf · page /, ''))));
+  assert.deepEqual(await order(), ['rectos1', 'versos3', 'rectos2', 'versos2', 'rectos3', 'versos1']);
+  await page.locator('#selOdd').click(); assert.match(await page.locator('#selInfo').innerText(), /3 sélectionnées/);
+  await page.locator('#selInvert').click(); assert.deepEqual(await page.locator('#pageList .pageBtn.selected').evaluateAll(b => b.map(x => x.title)), ['versos.pdf · page 3', 'versos.pdf · page 2', 'versos.pdf · page 1']);
+  await page.locator('#reverse').click(); assert.deepEqual(await order(), ['rectos1', 'versos1', 'rectos2', 'versos2', 'rectos3', 'versos3']);
+  await page.locator('#selEven').click(); await page.locator('#text').fill('VERSO'); await page.locator('#addTextAll').click();
+  assert.match(await page.locator('#status').innerText(), /Texte ajouté à 3 page/);
+  await page.locator('#annotations button', { hasText: 'Modifier' }).first().click(); await page.locator('#text').fill('VERSO corrigé'); await page.locator('#addText').click();
+  await page.getByText('VERSO corrigé', { exact: true }).waitFor(); assert.equal(await page.locator('#annotations .annotationRow').count(), 1);
+  await page.locator('#zoom').selectOption('200'); await page.waitForFunction(() => document.querySelector('#previewCanvas').width >= 600);
+  await page.locator('#zoom').selectOption('fit');
+  await page.locator('#sources button', { hasText: 'Retirer' }).first().click(); assert.equal(await count(), '3');
+  await page.locator('#undo').click(); assert.equal(await count(), '6');
+  await page.locator('#numFormat').fill('{titre} {n}/{total}'); await page.locator('#range').selectOption('all'); await page.locator('#splitSize').fill('4');
+  const files = []; page.on('download', d => files.push(d));
+  await page.locator('#export').click(); await page.waitForFunction(() => /2 PDF exportés/.test(document.querySelector('#status').textContent), null, { timeout: 30000 });
+  await page.waitForTimeout(300); assert.deepEqual(files.map(d => d.suggestedFilename()), ['Rapport-QA-partie-1.pdf', 'Rapport-QA-partie-2.pdf']);
+  const counts = []; for (const d of files) counts.push((await PDFDocument.load(await readFile(await d.path()))).getPageCount()); assert.deepEqual(counts, [4, 2]);
+  await page.locator('#splitSize').fill('1'); await page.locator('#range').selectOption('all');
+  await page.locator('#files').setInputFiles([await mk('long.pdf', 20, 300)]); await page.waitForFunction(() => document.querySelector('#count')?.textContent === '26');
+  await page.locator('#export').click(); await page.waitForFunction(() => /20 au maximum/.test(document.querySelector('#status').textContent));
   assert.deepEqual(errors.filter(x => !/RenderingCancelledException/.test(x)), [], 'unexpected browser errors');
-  console.log('PASS: import, multi-select, drag-and-drop, rotate, duplicate, blank page, undo/redo, text, image, numbering, watermark, metadata, full and partial export');
+  console.log('PASS: files panel, interleave, odd/even/invert, reverse, text on many pages, edit text, zoom, tokens, split export; import, multi-select, drag-and-drop, rotate, duplicate, blank page, undo/redo, text, image, numbering, watermark, metadata, full and partial export');
 } finally { await browser.close(); }

@@ -16,6 +16,13 @@
 - Export de **tout le document, de la sélection ou d’une plage** (`1-3, 5, 8-10`).
 - Les textes, images et numéros suivent l’orientation affichée, y compris sur les pages tournées.
 - Raccourcis : Suppr, R (Maj+R pour l’autre sens), flèches, Alt+flèches pour déplacer, Ctrl+A.
+- **Fichiers** : pages restantes de chaque PDF importé, sélection ou retrait de toutes les pages d’un fichier.
+- **Intercaler rectos et versos** numérisés dans deux fichiers séparés (option « versos numérisés de la dernière à la première page »).
+- **Sélection par motif** : pages impaires, paires, inversion de la sélection ; **inversion de l’ordre** de la sélection ou de tout le document.
+- **Texte sur plusieurs pages** en une fois, et **modification** d’un texte déjà posé.
+- **Zoom** de l’aperçu (ajusté, 75 à 200 %).
+- Jetons `{date}` et `{titre}` dans le format de numérotation.
+- **Découpe à l’export** : un fichier toutes les N pages (20 fichiers au plus ; le navigateur peut demander l’autorisation de télécharger plusieurs fichiers).
 - Les PDF restent dans la mémoire locale du navigateur, **jamais envoyés au serveur**.
 
 ## Déploiement
