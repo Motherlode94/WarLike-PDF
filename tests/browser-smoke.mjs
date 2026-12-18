@@ -17,7 +17,7 @@ if (LIBS) {
   await page.route('https://cdn.jsdelivr.net/**', async route => { const hit = map.find(([re]) => re.test(route.request().url())); if (!hit) return route.abort();
     route.fulfill({ body: await readFile(join(LIBS, hit[1])), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }); });
 }
-const { PDFDocument } = await import(LIBS ? join(LIBS, 'pdf-lib/dist/pdf-lib.esm.js') : 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm').catch(async () => import('pdf-lib'));
+const { PDFDocument } = await import(new URL('../vendor/pdf-lib/pdf-lib.esm.min.js', import.meta.url));
 const count = () => page.locator('#count').innerText();
 async function download(click) { const [d] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), click()]); return { name: d.suggestedFilename(), bytes: await readFile(await d.path()) }; }
 
