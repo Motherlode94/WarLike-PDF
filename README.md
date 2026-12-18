@@ -33,7 +33,7 @@ Site statique : publier la racine du dépôt sur Cloudflare Pages ou GitHub Page
 python -m http.server 8080
 ```
 
-L'application charge deux bibliothèques JavaScript depuis jsDelivr au démarrage : `pdf-lib@1.17.1` et `pdfjs-dist@4.10.38`. Une connexion est requise pour leur chargement initial. Les fichiers PDF eux-mêmes ne quittent pas le navigateur.
+Les deux bibliothèques JavaScript, `pdf-lib@1.17.1` et `pdfjs-dist@4.10.38`, sont rangées dans `vendor/` : l'application s'ouvre et fonctionne sans connexion, et aucune requête ne part vers un autre site. Les fichiers PDF eux-mêmes ne quittent pas le navigateur.
 
 ## Limites
 
@@ -59,3 +59,10 @@ L'import multipièces est désormais transactionnel au niveau du projet en mémo
 - `node --test tests/core.test.mjs` : logique pure (déplacement de pages, sélection, plages, numérotation, historique, noms de fichiers, caractères non pris en charge).
 - `node tests/dom-contract.mjs` : chaque sélecteur `#id` utilisé par le JavaScript existe dans la page.
 - `node tests/browser-smoke.mjs` (avec un serveur sur le port 8765) : parcours complet dans Chromium, PDF exportés relus avec pdf-lib. Sans accès réseau : `LOCAL_LIBS=chemin/vers/node_modules CHROME_PATH=/usr/bin/google-chrome`.
+
+## Version 0.2.0 — bibliothèques locales
+
+- pdf-lib et PDF.js ne sont plus chargées depuis jsDelivr : elles sont dans `vendor/`, avec leurs licences (`THIRD_PARTY_NOTICES.md`).
+- La politique de sécurité (`_headers`) n'autorise plus aucun autre site : `script-src 'self'`, `connect-src 'self'`.
+- Le test navigateur n'a plus besoin de réseau ni de `LOCAL_LIBS` ; `tests/policy.test.mjs` vérifie la politique.
+- La version est déclarée dans `package.json`. Les règles du dépôt sont dans `AGENTS.md`.

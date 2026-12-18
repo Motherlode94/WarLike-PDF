@@ -1,4 +1,4 @@
-import {PDFDocument,StandardFonts,rgb,degrees} from 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
+import {PDFDocument,StandardFonts,rgb,degrees} from './vendor/pdf-lib/pdf-lib.esm.min.js';
 import {LIMITS,PAGE_SIZES,movePages,nudge,select,parseRanges,pageLabel,labelPosition,validateNote,parseHex,createHistory,exportName,unsupportedChars,parity,invert,reverseOrder,chunks,interleave,sourceStats,previewScale} from './core.mjs';
 
 const $=s=>document.querySelector(s);
@@ -15,7 +15,7 @@ function commit(){history.push(snapshot())}
 
 // ---------- Rendu PDF.js (aperçu et miniatures) ----------
 let pdfjsInit=null;
-function getPDFJS(){if(pdfjsInit)return pdfjsInit;pdfjsInit=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs';return m}).catch(e=>{pdfjsInit=null;throw e});return pdfjsInit}
+function getPDFJS(){if(pdfjsInit)return pdfjsInit;pdfjsInit=import('./vendor/pdfjs/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/pdf.worker.min.mjs',import.meta.url).href;return m}).catch(e=>{pdfjsInit=null;throw e});return pdfjsInit}
 async function pdfPage(item){const lib=await getPDFJS(),src=sources[item.source];if(!src.preview)src.preview=lib.getDocument({data:src.bytes.slice(),disableJavaScript:true}).promise;return (await src.preview).getPage(item.page+1)}
 const thumbCache=new Map();
 async function thumbnail(item){if(item.source<0)return null;const key=item.source+':'+item.page+':'+item.rotation;if(thumbCache.has(key))return thumbCache.get(key);
